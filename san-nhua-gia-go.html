@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<title>Bản xem trước</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:light}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#EEF2F0;color:#2B343B;font:400 16px/1.5 'Segoe UI',Arial,sans-serif}
+form{width:100%;max-width:380px;padding:28px 26px;border-radius:12px;background:#fff;box-shadow:0 10px 34px rgba(31,50,90,.14)}
+h1{margin:0 0 6px;font-size:24px;line-height:1.3;color:#1F325A}p{margin:0 0 18px}
+label{display:block;margin-bottom:6px;font-weight:600;color:#1F325A}
+input{width:100%;height:50px;padding:0 14px;border:1px solid #A9B9B2;border-radius:8px;font:inherit;font-size:17px}
+button{width:100%;min-height:50px;margin-top:14px;border:0;border-radius:8px;background:#02795B;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.65;cursor:progress}:focus-visible{outline:3px solid #03A77E;outline-offset:2px}
+.loi{margin:10px 0 0;color:#CF2A2A;font-weight:600}[hidden]{display:none}
+</style>
+</head>
+<body>
+<form hidden><h1>Bản xem trước</h1><p>Trang này có khóa. Nhập mật khẩu để xem.</p><label for="mk">Mật khẩu</label><input id="mk" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button>Mở trang</button><p class="loi" role="alert" hidden></p></form>
+<noscript>Trang cần bật JavaScript để mở khóa.</noscript>
+<script>
+(function(){
+  'use strict';
+  var FILE='s.bin', KHO='xem-truoc-khoa', f=document.querySelector('form'), o=document.getElementById('mk'), nut=f.querySelector('button'), loi=f.querySelector('.loi'), S=crypto.subtle, goi=null;
+  function b64(a){var s='';new Uint8Array(a).forEach(function(x){s+=String.fromCharCode(x);});return btoa(s);}
+  function tai(){return goi||(goi=fetch(FILE).then(function(r){if(!r.ok) throw new Error('tai');return r.arrayBuffer();}).catch(function(e){goi=null;throw e;}));}
+  function giai(k){return tai().then(function(d){return S.decrypt({name:'AES-GCM',iv:new Uint8Array(d,16,12)},k,new Uint8Array(d,28));});}
+  function hien(p){
+    var n=new DataView(p).getUint32(0,true), D=JSON.parse(new TextDecoder().decode(new Uint8Array(p,4,n))), U={};
+    function url(a){var x=D.F[a]; if(!x) return a; return U[a]||(U[a]=URL.createObjectURL(new Blob([new Uint8Array(p,4+n+x[0],x[1])],{type:'image/webp'})));}
+    window.anhSP=function(id){return url('img/sp/'+id+'.webp');};
+    var h=D.h.replace(/(src="|url\()(img\/[\w\/.-]+\.webp)/g,function(_,a,b){return a+url(b);});
+    document.open(); document.write(h); document.close();
+  }
+  function luu(k){return S.exportKey('raw',k).then(function(r){try{sessionStorage.setItem(KHO,b64(r));}catch(e){}});}
+  function bao(t){loi.hidden=!t; loi.textContent=t||''; nut.disabled=false; nut.textContent='Mở trang';}
+  f.addEventListener('submit',function(e){
+    e.preventDefault(); loi.hidden=true; nut.disabled=true; nut.textContent='Đang mở…'; var k;
+    tai().then(function(d){return S.importKey('raw',new TextEncoder().encode(o.value.trim()),'PBKDF2',false,['deriveKey']).then(function(m){return S.deriveKey({name:'PBKDF2',salt:new Uint8Array(d,0,16),iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},true,['decrypt']);});})
+      .then(function(x){k=x;return giai(k);}).then(function(p){return luu(k).then(function(){hien(p);});})
+      .catch(function(e){if(e&&e.message==='tai'||e instanceof TypeError) bao('Không tải được trang. Kiểm tra mạng rồi thử lại.'); else {bao('Mật khẩu chưa đúng.'); o.select();}});
+  });
+  var c=null; try{c=sessionStorage.getItem(KHO);}catch(e){}
+  if(!c){f.hidden=false; o.focus(); return;}
+  S.importKey('raw',Uint8Array.from(atob(c),function(x){return x.charCodeAt(0);}),'AES-GCM',true,['decrypt']).then(giai).then(hien).catch(function(){try{sessionStorage.removeItem(KHO);}catch(e){} f.hidden=false;});
+})();
+</script>
+</body>
+</html>
