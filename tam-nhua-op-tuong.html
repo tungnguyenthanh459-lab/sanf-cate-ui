@@ -26,26 +26,32 @@ button:disabled{opacity:.65;cursor:progress}:focus-visible{outline:3px solid #03
   'use strict';
   var FILE='t.bin', KHO='xem-truoc-khoa', f=document.querySelector('form'), o=document.getElementById('mk'), nut=f.querySelector('button'), loi=f.querySelector('.loi'), S=crypto.subtle, goi=null;
   function b64(a){var s='';new Uint8Array(a).forEach(function(x){s+=String.fromCharCode(x);});return btoa(s);}
-  function tai(){return goi||(goi=fetch(FILE).then(function(r){if(!r.ok) throw new Error('tai');return r.arrayBuffer();}).catch(function(e){goi=null;throw e;}));}
-  function giai(k){return tai().then(function(d){return S.decrypt({name:'AES-GCM',iv:new Uint8Array(d,16,12)},k,new Uint8Array(d,28));});}
-  function hien(p){
-    var n=new DataView(p).getUint32(0,true), D=JSON.parse(new TextDecoder().decode(new Uint8Array(p,4,n))), U={};
-    function url(a){var x=D.F[a]; if(!x) return a; return U[a]||(U[a]=URL.createObjectURL(new Blob([new Uint8Array(p,4+n+x[0],x[1])],{type:'image/webp'})));}
+  function lay(u){return fetch(u).then(function(r){if(!r.ok) throw new Error('tai');return r.arrayBuffer();});}
+  function tai(){return goi||(goi=lay(FILE).catch(function(e){goi=null;throw e;}));}
+  function mo(k,d){return S.decrypt({name:'AES-GCM',iv:new Uint8Array(d,16,12)},k,new Uint8Array(d,28)).then(function(p){var n=new DataView(p).getUint32(0,true);return new Response(new Blob([new Uint8Array(p,4,n)]).stream().pipeThrough(new DecompressionStream('gzip'))).json().then(function(D){D.p=p; D.n=4+n; return D;});});}
+  function giai(k){return tai().then(function(d){return mo(k,d);});}
+  function hien(k,D){
+    var U={}, K=[D], CHO='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==#', B=FILE.replace('.bin',''), thu=null;
+    /* Ảnh chưa về thì giữ chỗ bằng ảnh trong suốt, khối 2 về thì thay vào */
+    function url(a){if(U[a]) return U[a]; for(var i=0;i<K.length;i++){var x=K[i].F[a]; if(x) return U[a]=URL.createObjectURL(new Blob([new Uint8Array(K[i].p,K[i].n+x[0],x[1])],{type:'image/webp'}));} return a.indexOf('img/')===0?CHO+a:a;}
+    function nap(ten,lan){return lay(B+ten+'.bin').then(function(d){return mo(k,d);}).then(function(E){K.push(E);return E;}).catch(function(e){if(lan) throw e; return new Promise(function(r){setTimeout(r,1500);}).then(function(){return nap(ten,1);});});}
+    window.khoThu=function(){return thu||(thu=nap('3').then(function(E){var s=document.createElement('style'); s.textContent=E.css; document.head.appendChild(s); E.js.forEach(function(j){var t=document.createElement('script'); t.textContent=j; document.head.appendChild(t);}); return window[E.ten];}).catch(function(e){thu=null; throw e;}));};
     window.anhSP=function(id){return url('img/sp/'+id+'.webp');}; window.anhVan=function(t){return url('img/van/'+t+'.webp');}; window.anhGoc=url;
     var h=D.h.replace(/(src="|url\()(img\/[\w\/.-]+\.webp)/g,function(_,a,b){return a+url(b);});
     document.open(); document.write(h); document.close();
+    if(B!=='x') nap('2').then(function(){document.querySelectorAll('img[src^="data:image/gif"]').forEach(function(i){i.src=url(i.getAttribute('src').split('#')[1]);});}).catch(function(){});
   }
   function luu(k){return S.exportKey('raw',k).then(function(r){try{sessionStorage.setItem(KHO,b64(r));}catch(e){}});}
   function bao(t){loi.hidden=!t; loi.textContent=t||''; nut.disabled=false; nut.textContent='Mở trang';}
   f.addEventListener('submit',function(e){
     e.preventDefault(); loi.hidden=true; nut.disabled=true; nut.textContent='Đang mở…'; var k;
     tai().then(function(d){return S.importKey('raw',new TextEncoder().encode(o.value.trim()),'PBKDF2',false,['deriveKey']).then(function(m){return S.deriveKey({name:'PBKDF2',salt:new Uint8Array(d,0,16),iterations:600000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},true,['decrypt']);});})
-      .then(function(x){k=x;return giai(k);}).then(function(p){return luu(k).then(function(){hien(p);});})
+      .then(function(x){k=x;return giai(k);}).then(function(D){return luu(k).then(function(){hien(k,D);});})
       .catch(function(e){if(e&&e.message==='tai'||e instanceof TypeError) bao('Không tải được trang. Kiểm tra mạng rồi thử lại.'); else {bao('Mật khẩu chưa đúng.'); o.select();}});
   });
   var c=null; try{c=sessionStorage.getItem(KHO);}catch(e){}
-  if(!c){f.hidden=false; o.focus(); return;}
-  S.importKey('raw',Uint8Array.from(atob(c),function(x){return x.charCodeAt(0);}),'AES-GCM',true,['decrypt']).then(giai).then(hien).catch(function(){try{sessionStorage.removeItem(KHO);}catch(e){} f.hidden=false;});
+  if(!c){f.hidden=false; o.focus(); tai().catch(function(){}); return;}
+  S.importKey('raw',Uint8Array.from(atob(c),function(x){return x.charCodeAt(0);}),'AES-GCM',true,['decrypt']).then(function(k){return giai(k).then(function(D){hien(k,D);});}).catch(function(){try{sessionStorage.removeItem(KHO);}catch(e){} f.hidden=false;});
 })();
 </script>
 </body>
