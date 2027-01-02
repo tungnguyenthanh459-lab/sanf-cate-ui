@@ -31,7 +31,7 @@ button:disabled{opacity:.65;cursor:progress}:focus-visible{outline:3px solid #03
   function hien(p){
     var n=new DataView(p).getUint32(0,true), D=JSON.parse(new TextDecoder().decode(new Uint8Array(p,4,n))), U={};
     function url(a){var x=D.F[a]; if(!x) return a; return U[a]||(U[a]=URL.createObjectURL(new Blob([new Uint8Array(p,4+n+x[0],x[1])],{type:'image/webp'})));}
-    window.anhSP=function(id){return url('img/sp/'+id+'.webp');};
+    window.anhSP=function(id){return url('img/sp/'+id+'.webp');}; window.anhVan=function(t){return url('img/van/'+t+'.webp');}; window.anhGoc=url;
     var h=D.h.replace(/(src="|url\()(img\/[\w\/.-]+\.webp)/g,function(_,a,b){return a+url(b);});
     document.open(); document.write(h); document.close();
   }
